@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#173b2d">
+<title>Christmas Bingo Caller</title>
+<style>
+:root {
+  --green:#173b2d; --green2:#24513d; --red:#a83232;
+  --gold:#d9b66f; --cream:#fffaf0; --ink:#26352d;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; min-height:100%; }
+body {
+  font-family:Arial,Helvetica,sans-serif;
+  color:var(--ink);
+  background:radial-gradient(circle at top,#315b43 0,#173b2d 60%,#10291f 100%);
+  padding:clamp(8px,1.5vw,18px);
+}
+.app {
+  width:min(100%,1200px);
+  margin:0 auto;
+  background:var(--cream);
+  border:2px solid var(--gold);
+  border-radius:18px;
+  padding:clamp(10px,1.5vw,18px);
+  box-shadow:0 12px 35px #07180f66;
+}
+header { text-align:center; margin-bottom:8px; }
+header h1 {
+  color:var(--green); font: bold clamp(19px,2.5vw,29px) Georgia,serif;
+  letter-spacing:1px; margin:0;
+}
+header p { margin:2px 0 0; color:#748075; font-size:clamp(9px,1vw,12px); letter-spacing:1px; }
+.top {
+  display:grid;
+  grid-template-columns:1fr minmax(130px, min(24vw,210px)) 1fr;
+  align-items:center;
+  gap:clamp(8px,2vw,22px);
+  max-width:780px;
+  margin:8px auto 5px;
+}
+.side { display:flex; justify-content:center; }
+button {
+  border:0; border-radius:10px; padding:12px 20px;
+  font-size:clamp(13px,1.4vw,17px); font-weight:800;
+  cursor:pointer; min-width:clamp(88px,12vw,130px);
+  box-shadow:0 3px 0 #0002;
+}
+button:disabled { opacity:.45; cursor:not-allowed; }
+.draw { background:var(--red); color:white; }
+.reset { background:#e6dfd1; color:#34443a; }
+.auto-controls {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:7px; margin:3px auto 8px;
+}
+.auto-controls button { min-width:clamp(75px,9vw,105px); padding:9px 13px; font-size:clamp(11px,1.15vw,14px); }
+.auto-start { background:var(--green2); color:white; }
+.auto-pause { background:#e8d7ad; color:#493a1c; }
+.auto-resume { background:#356b4c; color:white; }
+.voice-toggle { background:#e6dfd1; color:#34443a; }
+.voice-toggle.voice-off { background:#d9d9d2; color:#777; }
+.interval-wrap { display:flex; align-items:center; gap:6px; color:#5f6b61; font-size:clamp(10px,1vw,12px); font-weight:800; }
+.interval-wrap select { border:1px solid #cbbd9f; border-radius:8px; padding:8px 9px; background:white; color:var(--ink); font-weight:800; }
+.auto-status { width:100%; text-align:center; color:#68766a; font-size:clamp(9px,.95vw,11px); min-height:12px; }
+.ball {
+  width:100%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 32% 25%,#d35a5a,#a83232 60%,#742020);
+  border:clamp(5px,.8vw,8px) solid #e5c987;
+  box-shadow:inset -10px -12px 22px #390c0c55,inset 7px 7px 14px #ffffff35,0 5px 12px #0003;
+  color:white; display:flex; flex-direction:column; justify-content:center; align-items:center;
+  min-width:0; user-select:none;
+}
+.ball .letter { font-size:clamp(25px,4vw,43px); font-weight:800; line-height:1; }
+.ball .number { font-size:clamp(48px,7vw,76px); font-weight:900; line-height:1.02; }
+.ball.rolling { animation:ballPulse .16s ease-in-out infinite alternate; }
+.ball.rolling .letter, .ball.rolling .number { filter:blur(.35px); }
+@keyframes ballPulse { from { transform:scale(.97) rotate(-2deg); } to { transform:scale(1.025) rotate(2deg); } }
+.stats {
+  display:flex; justify-content:center; gap:clamp(16px,4vw,45px);
+  margin:4px 0 9px; font-size:clamp(11px,1.25vw,15px); color:#667368;
+}
+.stats strong { color:var(--green); font-size:1.15em; }
+.recent {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  flex-wrap:wrap; background:#f0eadf; border:1px solid #e1d5bf;
+  border-radius:11px; padding:7px 10px; margin:0 auto 9px;
+}
+.recent-label { color:#5f6b61; font-weight:800; font-size:clamp(10px,1.1vw,13px); }
+.recent-balls { display:flex; gap:6px; }
+.mini-ball {
+  width:clamp(31px,4vw,43px); height:clamp(31px,4vw,43px);
+  border-radius:50%; background:#d9b66f; color:#26352d;
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  font-size:clamp(8px,1vw,10px); font-weight:800;
+  border:2px solid #c49c4c; line-height:1.05;
+}
+.mini-ball b { font-size:clamp(13px,1.5vw,17px); }
+.mini-ball.latest { background:var(--red); border-color:#852525; color:white; }
+.board-title {
+  text-align:center; color:var(--green); font:bold clamp(13px,1.6vw,18px) Georgia,serif;
+  letter-spacing:1.5px; margin:7px 0 5px;
+}
+.board {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(4px,.7vw,8px);
+}
+.column { display:grid; grid-template-rows:auto repeat(15,minmax(0,1fr)); gap:clamp(2px,.35vw,4px); min-width:0; }
+.col-head {
+  background:var(--green2); color:white; text-align:center;
+  border-radius:6px; font-weight:900;
+  font-size:clamp(15px,2vw,22px);
+  padding:clamp(3px,.55vw,6px) 1px;
+}
+.cell {
+  min-height:0; display:flex; align-items:center; justify-content:center;
+  border-radius:4px; background:#e7e7e1; color:#a0a39d;
+  font-weight:800; font-size:clamp(10px,1.45vw,16px);
+  border:1px solid #deded7; line-height:1;
+}
+.cell.called { background:#d9b66f; border-color:#c49c4c; color:#26352d; }
+.cell.latest { background:var(--red); border-color:#852525; color:white; box-shadow:0 0 0 1px #a8323233; }
+.legend {
+  display:flex; justify-content:center; flex-wrap:wrap; gap:13px;
+  color:#657166; font-size:clamp(9px,1vw,11px); margin-top:7px;
+}
+.legend span { display:flex; align-items:center; gap:4px; }
+.dot { width:9px; height:9px; border-radius:3px; background:#e7e7e1; border:1px solid #ccc; }
+.dot.called { background:#d9b66f; border-color:#c49c4c; }
+.dot.latest { background:var(--red); border-color:#852525; }
+@media (min-width:700px) and (orientation:landscape) {
+  body { height:100svh; overflow:hidden; display:flex; align-items:center; }
+  .app { max-height:calc(100svh - 16px); display:flex; flex-direction:column; }
+  .board { flex:1; min-height:0; }
+  .column { grid-template-rows:auto repeat(15,minmax(0,1fr)); }
+}
+@media (max-width:699px), (orientation:portrait) {
+  body { padding:7px; }
+  .app { padding:10px; }
+  .top { grid-template-columns:1fr minmax(112px,34vw) 1fr; gap:5px; }
+  button { min-width:0; width:100%; padding:11px 5px; }
+  .column { grid-template-rows:auto repeat(15,27px); }
+  .cell { font-size:12px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>✦ CHRISTMAS BINGO ✦</h1>
+    <p>FESTIVE NUMBER CALLER</p>
+  </header>
+
+  <section class="top">
+    <div class="side"><button class="draw" id="drawBtn">DRAW</button></div>
+    <div class="ball" id="ball" aria-live="polite">
+      <div class="letter" id="currentLetter">BINGO</div>
+      <div class="number" id="currentNumber">?</div>
+    </div>
+    <div class="side"><button class="reset" id="resetBtn">RESET</button></div>
+  </section>
+
+  <div class="stats">
+    <span>DRAWN: <strong id="drawnCount">0</strong> / 75</span>
+    <span>REMAINING: <strong id="remainingCount">75</strong></span>
+  </div>
+
+  <section class="auto-controls" aria-label="Automatic caller controls">
+    <label class="interval-wrap" for="intervalSelect">AUTO INTERVAL
+      <select id="intervalSelect">
+        <option value="3000">3 sec</option>
+        <option value="5000" selected>5 sec</option>
+        <option value="8000">8 sec</option>
+      </select>
+    </label>
+    <button class="auto-start" id="autoStartBtn">START AUTO</button>
+    <button class="auto-pause" id="autoPauseBtn" disabled>PAUSE</button>
+    <button class="auto-resume" id="autoResumeBtn" disabled>RESUME</button>
+    <button class="voice-toggle" id="voiceToggle" type="button" aria-pressed="true">VOICE: ON</button>
+    <div class="auto-status" id="autoStatus" aria-live="polite">Manual mode</div>
+  </section>
+
+  <section class="recent">
+    <span class="recent-label">LAST FIVE DRAWN:</span>
+    <div class="recent-balls" id="recentBalls">
+      <span style="color:#899188;font-size:12px">Waiting for first draw</span>
+    </div>
+  </section>
+
+  <div class="board-title">NUMBER BOARD</div>
+  <section class="board" id="board" aria-label="Bingo number board"></section>
+
+  <div class="legend">
+    <span><i class="dot"></i> Not called</span>
+    <span><i class="dot called"></i> Already called</span>
+    <span><i class="dot latest"></i> Latest draw</span>
+  </div>
+</main>
+
+<script>
+const ranges = [
+  {letter:"B", min:1, max:15},
+  {letter:"I", min:16, max:30},
+  {letter:"N", min:31, max:45},
+  {letter:"G", min:46, max:60},
+  {letter:"O", min:61, max:75}
+];
+
+let pool = [];
+let history = [];
+let isDrawing = false;
+let autoRunning = false;
+let pauseAfterDraw = false;
+let autoTimer = null;
+let voiceEnabled = true;
+let speechUnlocked = false;
+const $ = id => document.getElementById(id);
+
+function preparePool() {
+  pool = [];
+  ranges.forEach(r => {
+    for (let n=r.min; n<=r.max; n++) pool.push({letter:r.letter, number:n});
+  });
+  // Shuffle the full set once. Every number appears exactly once.
+  for (let i=pool.length-1; i>0; i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+}
+
+function createBoard() {
+  $("board").innerHTML = "";
+  ranges.forEach(r => {
+    const col=document.createElement("div");
+    col.className="column";
+    const head=document.createElement("div");
+    head.className="col-head";
+    head.textContent=r.letter;
+    col.appendChild(head);
+
+    for(let n=r.min;n<=r.max;n++) {
+      const cell=document.createElement("div");
+      cell.className="cell";
+      cell.id="number-"+n;
+      cell.textContent=n;
+      col.appendChild(cell);
+    }
+    $("board").appendChild(col);
+  });
+}
+
+function updateBoard() {
+  document.querySelectorAll(".cell").forEach(cell => {
+    cell.classList.remove("called","latest");
+  });
+  history.forEach(item => {
+    $("number-"+item.number).classList.add("called");
+  });
+  if(history.length) {
+    $("number-"+history[history.length-1].number).classList.add("latest");
+  }
+}
+
+function updateRecent() {
+  const recent=history.slice(-5).reverse();
+  const container=$("recentBalls");
+  container.innerHTML="";
+  if(!recent.length) {
+    container.innerHTML='<span style="color:#899188;font-size:12px">Waiting for first draw</span>';
+    return;
+  }
+  recent.forEach((item,index) => {
+    const ball=document.createElement("div");
+    ball.className="mini-ball"+(index===0?" latest":"");
+    ball.innerHTML=`<span>${item.letter}</span><b>${item.number}</b>`;
+    container.appendChild(ball);
+  });
+}
+
+function updateStats() {
+  $("drawnCount").textContent=history.length;
+  $("remainingCount").textContent=pool.length;
+  $("drawBtn").disabled=pool.length===0 || isDrawing;
+  $("autoStartBtn").disabled=pool.length===0 || autoRunning;
+  $("autoPauseBtn").disabled=!autoRunning || pauseAfterDraw;
+  $("autoResumeBtn").disabled=autoRunning || pool.length===0 || history.length===0;
+}
+
+function clearAutoTimer() {
+  if(autoTimer !== null) {
+    clearTimeout(autoTimer);
+    autoTimer=null;
+  }
+}
+
+function updateAutoStatus(message) {
+  $("autoStatus").textContent=message;
+}
+
+function scheduleNextAutoDraw() {
+  clearAutoTimer();
+  if(!autoRunning || isDrawing || pool.length===0) return;
+  const seconds=Number($("intervalSelect").value)/1000;
+  updateAutoStatus(`Next call in ${seconds} seconds`);
+  autoTimer=setTimeout(() => {
+    autoTimer=null;
+    drawNumber();
+  }, Number($("intervalSelect").value));
+}
+
+function unlockSpeech() {
+  if(speechUnlocked || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+
+  // iPad/iPhone Safari needs speech to be initiated during a real user tap.
+  // This silent primer unlocks later announcements after the ball animation.
+  const primer = new SpeechSynthesisUtterance("");
+  primer.lang = "en-US";
+  primer.volume = 0;
+  window.speechSynthesis.speak(primer);
+  speechUnlocked = true;
+}
+
+function speakText(text) {
+  if(!voiceEnabled || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+
+  const announcement = new SpeechSynthesisUtterance(text);
+  announcement.lang = "en-US";
+  announcement.rate = 0.9;
+  announcement.pitch = 1;
+  announcement.volume = 1;
+
+  // Voices can load after the page itself, so inspect the list when speaking.
+  const voices = window.speechSynthesis.getVoices();
+  const englishVoice = voices.find(voice => /^en(-|_)/i.test(voice.lang));
+  if(englishVoice) announcement.voice = englishVoice;
+
+  // Do not cancel immediately before speaking. Safari may discard a fresh
+  // utterance after cancel(), especially on iOS.
+  window.speechSynthesis.speak(announcement);
+}
+
+function speakNumber(item) {
+  speakText(`${item.letter}... ${item.number}`);
+}
+
+function updateVoiceButton() {
+  const button = $("voiceToggle");
+  button.textContent = voiceEnabled ? "VOICE: ON" : "VOICE: OFF";
+  button.classList.toggle("voice-off", !voiceEnabled);
+  button.setAttribute("aria-pressed", String(voiceEnabled));
+}
+
+function toggleVoice() {
+  voiceEnabled = !voiceEnabled;
+  if(voiceEnabled) {
+    // This is a direct tap, so it both unlocks iOS speech and confirms audio.
+    unlockSpeech();
+    speakText("Voice is on. Bingo caller ready.");
+  } else if("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  updateVoiceButton();
+}
+
+function finishDraw(item) {
+  history.push(item);
+  $("currentLetter").textContent=item.letter;
+  $("currentNumber").textContent=item.number;
+  $("ball").classList.remove("rolling");
+  speakNumber(item);
+  updateBoard();
+  updateRecent();
+  isDrawing=false;
+
+  if(pauseAfterDraw) {
+    pauseAfterDraw=false;
+    autoRunning=false;
+    clearAutoTimer();
+    updateAutoStatus("Paused after revealing the current number");
+  } else if(autoRunning && pool.length>0) {
+    scheduleNextAutoDraw();
+  } else if(autoRunning && pool.length===0) {
+    autoRunning=false;
+    updateAutoStatus("All 75 numbers have been called");
+  }
+  updateStats();
+}
+
+function drawNumber() {
+  if(isDrawing || pool.length===0) return;
+  clearAutoTimer();
+  isDrawing=true;
+  $("drawBtn").disabled=true;
+
+  // Select the real result now, then animate random-looking previews.
+  const result=pool.pop();
+  const ball=$("ball");
+  ball.classList.add("rolling");
+
+  const duration=1700;
+  const interval=75;
+  const started=performance.now();
+
+  function roll(now) {
+    const elapsed=now-started;
+
+    if(elapsed < duration) {
+      const previewNumber=Math.floor(Math.random()*75)+1;
+      const previewLetter=ranges.find(r =>
+        previewNumber>=r.min && previewNumber<=r.max
+      ).letter;
+
+      $("currentLetter").textContent=previewLetter;
+      $("currentNumber").textContent=previewNumber;
+
+      setTimeout(() => requestAnimationFrame(roll), interval);
+    } else {
+      finishDraw(result);
+    }
+  }
+
+  updateStats();
+  requestAnimationFrame(roll);
+}
+
+function startAuto() {
+  if(autoRunning || pool.length===0 || isDrawing) return;
+  autoRunning=true;
+  pauseAfterDraw=false;
+  updateAutoStatus("Automatic calling is on");
+  updateStats();
+  drawNumber(); // First call happens immediately.
+}
+
+function pauseAuto() {
+  if(!autoRunning) return;
+  clearAutoTimer();
+  if(isDrawing) {
+    pauseAfterDraw=true;
+    updateAutoStatus("Pausing after the current ball is revealed…");
+  } else {
+    autoRunning=false;
+    updateAutoStatus("Paused");
+  }
+  updateStats();
+}
+
+function resumeAuto() {
+  if(autoRunning || pool.length===0 || isDrawing || history.length===0) return;
+  autoRunning=true;
+  pauseAfterDraw=false;
+  updateStats();
+  scheduleNextAutoDraw(); // Resume waits a full selected interval.
+}
+
+function resetGame() {
+  if(isDrawing) return;
+  if(history.length && !confirm(
+    "Reset the game? This will clear the call history and restore all 75 numbers."
+  )) return;
+
+  clearAutoTimer();
+  autoRunning=false;
+  pauseAfterDraw=false;
+  updateAutoStatus("Manual mode");
+  history=[];
+  preparePool();
+  $("currentLetter").textContent="BINGO";
+  $("currentNumber").textContent="?";
+  $("ball").classList.remove("rolling");
+  updateBoard();
+  updateRecent();
+  updateStats();
+}
+
+$("drawBtn").addEventListener("click",() => {
+  if(voiceEnabled) unlockSpeech();
+  drawNumber();
+});
+$("resetBtn").addEventListener("click",resetGame);
+$("autoStartBtn").addEventListener("click",() => {
+  if(voiceEnabled) unlockSpeech();
+  startAuto();
+});
+$("autoPauseBtn").addEventListener("click",pauseAuto);
+$("autoResumeBtn").addEventListener("click",resumeAuto);
+$("voiceToggle").addEventListener("click",toggleVoice);
+$("intervalSelect").addEventListener("change",() => {
+  if(autoRunning && !isDrawing) scheduleNextAutoDraw();
+  else if(autoRunning) updateAutoStatus("New interval will apply after this call");
+});
+
+preparePool();
+createBoard();
+updateBoard();
+updateRecent();
+updateStats();
+updateVoiceButton();
+
+// Some browsers load their available speech voices asynchronously.
+if("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => {};
+} else {
+  $("voiceToggle").disabled = true;
+  $("voiceToggle").textContent = "VOICE UNAVAILABLE";
+}
+</script>
+</body>
+</html>
